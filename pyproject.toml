@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "plumenav"
+version = "0.1.0"
+description = "Autonomous UAV localisation and quantification of methane leaks: Bayesian source term estimation and information-driven path planning for multirotor and fixed-wing aircraft."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Murad" }]
+keywords = ["uav", "methane", "source term estimation", "particle filter", "infotaxis", "path planning"]
+dependencies = [
+  "numpy>=2.0",
+]
+
+[project.optional-dependencies]
+viz = ["matplotlib>=3.8", "pillow>=10"]
+dev = ["pytest>=8", "ruff", "matplotlib>=3.8", "pillow>=10"]
+
+[project.scripts]
+plumenav = "plumenav.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["plumenav*"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
