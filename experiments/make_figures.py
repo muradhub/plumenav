@@ -153,25 +153,46 @@ ABLATION_LABELS = {
 }
 
 
+def mcnemar_p(a: dict[int, bool], b: dict[int, bool]) -> float:
+    """Exact two-sided McNemar test on paired success indicators (same seeds)."""
+    only_a = sum(1 for s in a if a[s] and not b[s])
+    only_b = sum(1 for s in a if b[s] and not a[s])
+    n = only_a + only_b
+    if n == 0:
+        return 1.0
+    k = min(only_a, only_b)
+    return min(1.0, 2 * sum(math.comb(n, i) for i in range(k + 1)) / 2**n)
+
+
 def ablation_table(rows: list[dict]) -> str:
     stats = {s["name"]: s for s in summarise(rows, "tag")}
+    success = defaultdict(dict)
+    bias = defaultdict(list)
+    for r in rows:
+        success[r["tag"]][int(r["seed"])] = localised(r)
+        if localised(r):
+            bias[r["tag"]].append(r["q_log10_error"])
     lines = [
-        "| variant | localised (95% CI) | confidently wrong | median time | median error | median Q error | "
-        "90% CI covers Q |",
-        "|---|---|---|---|---|---|---|",
+        "| variant | localised (95% CI) | paired p vs full | confidently wrong | median time | median error | "
+        "median Q bias | 90% CI covers Q |",
+        "|---|---|---|---|---|---|---|---|",
     ]
     for tag, label in ABLATION_LABELS.items():
         if tag not in stats:
             continue
         s = stats[tag]
         lo, hi = s["localised_ci"]
+        p = "–" if tag == "full" else f"{mcnemar_p(success['full'], success[tag]):.2g}"
         lines.append(
-            f"| {label} | {_pct(s['localised'])} ({100 * lo:.0f}–{100 * hi:.0f}) | {_pct(s['false_conv'])} | "
+            f"| {label} | {_pct(s['localised'])} ({100 * lo:.0f}–{100 * hi:.0f}) | {p} | {_pct(s['false_conv'])} | "
             f"{_num(s['t_median'], unit=' s')} | {_num(s['err_median'], '{:.1f}', ' m')} | "
-            f"x{_num(s['q_factor_median'], '{:.2f}')} | "
-            f"{_pct(s['q_ci_cover'])} |"
+            f"x{10 ** float(np.median(bias[tag])):.2f} | {_pct(s['q_ci_cover'])} |"
         )
-    return "\n".join(lines)
+    note = (
+        "\n\n*Paired p: exact McNemar test on localised / not localised over the same 50 scenarios. "
+        "Median Q bias: signed median of estimated / true rate over localised missions.*"
+    )
+    return "\n".join(lines) + note
 
 
 def fig_localisation(data: dict[str, list[dict]]) -> None:
@@ -215,22 +236,21 @@ def fig_quantification(data: dict[str, list[dict]]) -> None:
             else:
                 vals = np.array([r["q_log10_error"] for r in g if localised(r)])
             if vals.size == 0:
+                ax.text(i, 0.08, "none\nlocalised", ha="center", va="bottom", fontsize=7, color=TEXT_2)
                 continue
             x = i + rng.uniform(-0.18, 0.18, vals.size)
-            ax.scatter(x, np.clip(vals, -1.5, 1.5), s=14, color=STRATEGY_COLORS[name], edgecolor=SURFACE, lw=0.6,
+            ax.scatter(x, np.clip(vals, -1.5, 0.6), s=14, color=STRATEGY_COLORS[name], edgecolor=SURFACE, lw=0.6,
                        zorder=2)
             med = float(np.median(vals))
             ax.plot([i - 0.3, i + 0.3], [med, med], color=TEXT, lw=2, zorder=3)
         ax.set_xticks(range(len(ORDER)), [STRATEGY_LABELS[n].replace(" & ", " &\n") for n in ORDER], fontsize=8)
-        ticks = [-1, -math.log10(2), 0, math.log10(2), 1]
-        ax.set_yticks(ticks, ["÷10", "÷2", "exact", "×2", "×10"])
-        ax.set_ylim(-1.55, 1.55)
+        ticks = [-1.5, -1, -math.log10(2), 0, math.log10(2)]
+        ax.set_yticks(ticks, ["≤ ÷30", "÷10", "÷2", "exact", "×2"])
+        ax.set_ylim(-1.58, 0.65)
         ax.set_ylabel("estimated / true emission rate")
         ax.set_title(PLATFORM_TITLES[platform], loc="left", fontsize=10)
         ax.grid(axis="y", color=HAIRLINE, lw=0.5)
         style_axes(ax)
-    fig.text(0.01, 0.005, "Searchers: missions that localised the leak. Mass balance: every curtain. "
-             "Bars: medians. Shaded: within a factor of 2.", fontsize=7, color=TEXT_2)
     fig.savefig(FIG / "benchmark_quantification.png", dpi=150, facecolor=SURFACE)
     plt.close(fig)
 
