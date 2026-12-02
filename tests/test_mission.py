@@ -39,3 +39,12 @@ def test_mass_balance_mission_produces_a_flux_estimate():
     assert r.mass_balance.q_kgph > 0
     assert r.trace is not None and r.trace["traj"].shape[1] == 4
     assert np.isfinite(r.trace["meas"]).all()
+
+
+def test_recording_does_not_change_the_mission():
+    sc = sample_scenario("multirotor", 4)
+    plain = run_mission(sc, "infotaxis", MissionConfig(n_particles=800, max_time=120.0)).row()
+    recorded = run_mission(sc, "infotaxis", MissionConfig(n_particles=800, max_time=120.0, record=True)).row()
+    plain.pop("wall_time_s")
+    recorded.pop("wall_time_s")
+    assert plain == recorded
