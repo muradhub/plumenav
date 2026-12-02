@@ -21,3 +21,4 @@ run --tag no_lag_compensation --set lag_compensation=False
 
 python experiments/validate_models.py
 python experiments/make_figures.py
+python experiments/render_examples.py

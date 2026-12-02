@@ -3,7 +3,7 @@
 The example scenario is not hand-picked: it is the benchmark mission whose infotaxis search
 time is closest to the median of the successful ones, i.e. a typical run.
 
-    python experiments/render_examples.py
+    python experiments/render_examples.py [multirotor] [fixedwing]
 """
 
 from __future__ import annotations
@@ -67,19 +67,22 @@ def compare_strategies(platform: str, seed: int, path: Path) -> None:
 
 
 def main() -> None:
+    platforms = sys.argv[1:] or ["multirotor", "fixedwing"]
     FIG.mkdir(parents=True, exist_ok=True)
-    seed = typical_seed("multirotor")
-    print("multirotor example seed:", seed)
-    res = run_mission(sample_scenario("multirotor", seed), "infotaxis", MissionConfig(record=True, snapshot_every=3.0))
-    animate_mission(res, FIG / "mission_multirotor.gif", fps=8, max_frames=80)
-    plot_mission(res, FIG / "mission_multirotor.png")
-    compare_strategies("multirotor", seed, FIG / "strategies_multirotor.png")
-
-    seed_fw = typical_seed("fixedwing")
-    print("fixed-wing example seed:", seed_fw)
-    cfg = MissionConfig(record=True, snapshot_every=6.0)
-    res = run_mission(sample_scenario("fixedwing", seed_fw), "infotaxis", cfg)
-    plot_mission(res, FIG / "mission_fixedwing.png")
+    if "multirotor" in platforms:
+        seed = typical_seed("multirotor")
+        print("multirotor example seed:", seed)
+        cfg = MissionConfig(record=True, snapshot_every=3.0)
+        res = run_mission(sample_scenario("multirotor", seed), "infotaxis", cfg)
+        animate_mission(res, FIG / "mission_multirotor.gif", fps=8, max_frames=80)
+        plot_mission(res, FIG / "mission_multirotor.png")
+        compare_strategies("multirotor", seed, FIG / "strategies_multirotor.png")
+    if "fixedwing" in platforms:
+        seed = typical_seed("fixedwing")
+        print("fixed-wing example seed:", seed)
+        cfg = MissionConfig(record=True, snapshot_every=6.0)
+        res = run_mission(sample_scenario("fixedwing", seed), "infotaxis", cfg)
+        plot_mission(res, FIG / "mission_fixedwing.png")
 
 
 if __name__ == "__main__":
