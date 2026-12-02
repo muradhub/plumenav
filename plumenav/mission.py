@@ -166,11 +166,15 @@ def run_mission(scenario: Scenario, strategy: str, cfg: MissionConfig | None = N
     trace: dict | None = None
     if cfg.record:
         trace = {"traj": [], "meas": [], "snapshots": []}
+    # recording must not change the mission: snapshots draw from their own random stream
+    snap_rng = np.random.default_rng(scenario.seed)
 
     def snapshot(t: float, post) -> None:
+        w = estimator.weights
+        idx = snap_rng.choice(estimator.n, size=400, p=w / w.sum())
         trace["snapshots"].append({
             "t": t,
-            "particles": estimator.planning_sample(400).copy(),
+            "particles": estimator.particles[idx].copy(),
             "mean": post.mean.copy(),
             "cov": post.cov.copy(),
             "q_ci90": post.q_kgph_ci90,

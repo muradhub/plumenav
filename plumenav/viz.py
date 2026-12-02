@@ -138,8 +138,8 @@ def _wind_arrow(ax, result: MissionResult) -> None:
     ax.annotate("", xy=(cx + size * math.cos(a) / 2, cy + size * math.sin(a) / 2),
                 xytext=(cx - size * math.cos(a) / 2, cy - size * math.sin(a) / 2),
                 arrowprops={"arrowstyle": "-|>", "color": TEXT_2, "lw": 1.4}, zorder=7)
-    ax.text(cx, cy - 0.85 * size, f"wind {sc.wind_speed:.1f} m/s", ha="center", va="top", fontsize=7,
-            color=TEXT_2, zorder=7)
+    ax.text(box.xmax - 0.03 * box.width, cy - 0.8 * size, f"wind {sc.wind_speed:.1f} m/s", ha="right", va="top",
+            fontsize=7, color=TEXT_2, zorder=7)
 
 
 def _vmax(result: MissionResult, snaps: list[dict]) -> float:
