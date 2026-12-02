@@ -131,8 +131,10 @@ Consecutive 1 s readings of a meandering, patchy plume are not independent. Mult
 likelihoods as if they were makes the posterior shrink too fast: the filter becomes confident
 in a wrong answer. Each reading's likelihood therefore enters with an exponent $\beta = 0.5$,
 which corresponds to about 2 s of decorrelation time. This is a composite-likelihood
-correction; with it, the 90 % intervals for $Q$ cover the truth at close to their nominal rate
-(see the ablations in the README).
+correction. On the held-out benchmark its main effect is on localisation: without it, 22 % of
+searches stop confidently in the wrong place, against 6 % with it. The 90 % intervals for $Q$
+remain too narrow on short multirotor missions (72 % coverage), so a model of the error
+correlation (rather than a constant exponent) is an open item.
 
 ## 5. Inference (`estimation.py: SourceTermEstimator`)
 
@@ -159,7 +161,8 @@ Without this, the filter sometimes collapsed to a zero-width interval for $Q$.
 
 **Cost.** The planners and the MCMC moves evaluate the likelihood hundreds of millions of
 times per mission, so those bulk evaluations run in float32 with the $z$-only terms hoisted
-out. A 15-minute multirotor mission takes 5-20 s on one laptop core.
+out. A typical multirotor infotaxis mission (~3 min of flight) simulates in 5-15 s on one
+laptop core, so the planner runs well within real time.
 
 ## 6. Planning (`planners.py`)
 
